@@ -3,6 +3,7 @@
 #include <fstream>
 #include <string>
 #include <iomanip>
+#include <limits>
 using namespace std;
 
 class BankAccount
@@ -14,56 +15,135 @@ private:
 
 public:
 
-    // Get account details
+    // Read an integer safely
+    int getNumber(string message)
+    {
+        int value;
+
+        while (true)
+        {
+            cout << message;
+            cin >> value;
+
+            if (cin.fail())
+            {
+                cout << "Invalid input! Enter a number.\n";
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            }
+            else
+            {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                return value;
+            }
+        }
+    }
+
+    // Read an amount safely
+    double getAmount(string message)
+    {
+        double value;
+
+        while (true)
+        {
+            cout << message;
+            cin >> value;
+
+            if (cin.fail())
+            {
+                cout << "Invalid input! Try again.\n";
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            }
+            else
+            {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                return value;
+            }
+        }
+    }
+
+    // Create a new account
     void createAccount()
     {
-        cout << "Enter account number: ";
-        cin >> accountNumber;
+        cout << "\n===== CREATE ACCOUNT =====\n";
 
-        cin.ignore();
+        accountNumber = getNumber("Enter account number: ");
 
         cout << "Enter account holder name: ";
         getline(cin, accountName);
 
-        cout << "Enter opening balance: ";
-        cin >> balance;
+        balance = getAmount("Enter opening balance: ");
 
-        if (balance < 0)
+        while (balance < 0)
         {
-            cout << "Invalid opening balance!\n";
-            balance = 0;
+            cout << "Balance cannot be negative!\n";
+            balance = getAmount("Enter opening balance: ");
         }
 
         saveDetails();
+
+        cout << "Account created successfully!\n";
     }
 
-    // Save account information in a file
+    // Save account details in a file
     void saveDetails()
     {
         ofstream file("account.txt");
 
         if (!file)
         {
-            cout << "Unable to open file!\n";
+            cout << "Unable to save account details!\n";
             return;
         }
 
         file << accountNumber << endl;
         file << accountName << endl;
-        file << balance << endl;
+        file << fixed << setprecision(2) << balance << endl;
 
         file.close();
+    }
+
+    // Load previously saved account details
+    bool loadDetails()
+    {
+        ifstream file("account.txt");
+
+        if (!file)
+        {
+            return false;
+        }
+
+        if (!(file >> accountNumber))
+        {
+            file.close();
+            return false;
+        }
+
+        file.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        getline(file, accountName);
+
+        if (accountName.empty() || !(file >> balance) || balance < 0)
+        {
+            file.close();
+            return false;
+        }
+
+        file.close();
+        return true;
     }
 
     // Deposit money
     void deposit()
     {
-        double amount;
+        double amount = getAmount("Enter amount to deposit: ");
 
-        cout << "Enter amount to deposit: ";
-        cin >> amount;
-
-        if (amount > 0)
+        if (amount <= 0)
+        {
+            cout << "Enter a valid amount!\n";
+        }
+        else
         {
             balance += amount;
             saveDetails();
@@ -72,19 +152,12 @@ public:
             cout << "Current balance: "
                  << fixed << setprecision(2) << balance << endl;
         }
-        else
-        {
-            cout << "Enter a valid amount!\n";
-        }
     }
 
     // Withdraw money
     void withdraw()
     {
-        double amount;
-
-        cout << "Enter amount to withdraw: ";
-        cin >> amount;
+        double amount = getAmount("Enter amount to withdraw: ");
 
         if (amount <= 0)
         {
@@ -124,7 +197,17 @@ int main()
 
     cout << "===== BANK MANAGEMENT SYSTEM =====\n";
 
-    account.createAccount();
+    // Check whether an account already exists
+    if (account.loadDetails())
+    {
+        cout << "\nWelcome back!\n";
+        cout << "Previous account details loaded successfully.\n";
+    }
+    else
+    {
+        cout << "\nNo saved account found.\n";
+        account.createAccount();
+    }
 
     do
     {
@@ -135,8 +218,7 @@ int main()
         cout << "4. Exit\n";
         cout << "===============================\n";
 
-        cout << "Enter your choice: ";
-        cin >> choice;
+        choice = account.getNumber("Enter your choice: ");
 
         switch (choice)
         {
